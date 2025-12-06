@@ -76,10 +76,10 @@ APICORE v2 规范旨在通过单个 JSON 文件定义**从简单到复杂**的 A
 - 用于兼容性检查和未来版本升级
 
 ## 3. 请求配置详解
-`config`字段是 V2 的一大亮点，它允许你定义 HTTP 请求的行为:
+`configs`字段是 V2 的一大亮点，它允许你定义 HTTP 请求的行为:
 
 ```json
-"config": {
+"configs": {
   "request": {
     "headers": {
       "User-Agent": "APICore-Client/2.0",
