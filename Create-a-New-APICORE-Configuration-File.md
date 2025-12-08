@@ -1,5 +1,5 @@
 # 创建 APICORE v2 规范的API配置文件
-最近更新：2025年12月06日
+最近更新：2025年12月09日
 
 ## 写在前面
 APICORE v2 规范旨在通过单个 JSON 文件定义**从简单到复杂**的 API 交互逻辑。研发团队通过充分学习 _“可选复杂性”_ 的设计哲学，为规范带来了更多可选的高级配置字段——你可以像 v1 一样仅用几行配置描述一个简单接口，也可以利用高级特性构建包含认证、重试机制和多端点集合的复杂应用。
@@ -80,7 +80,7 @@ APICORE v2 规范旨在通过单个 JSON 文件定义**从简单到复杂**的 A
 - 用于兼容性检查和未来版本升级
 
 ## 3. 请求配置详解
-`configs`字段是 V2 的一大亮点，它允许你定义 HTTP 请求的行为:
+`configs`字段是 v2 的一大亮点，它允许你定义 HTTP 请求的行为:
 
 ```json
 "configs": {
@@ -167,7 +167,7 @@ rate_limit 表示对API进行请求的频率限制
 |------|------|----------|------|
 | `enable` | 否 | 布尔值 | 参数是否显示在用户界面上 (缺省值为`true`) |
 | `name` | 当HTTP请求方法不为 GET, HEAD 时 | 字符串 | 参数关键字 |
-| `type` | 是 | 字符串 | 参数类型 (`integer`, `boolean`, `list`, `string`, `enum`) |
+| `type` | 是 | 字符串 | 参数类型 (`integer`, `number`, `boolean`, `list`, `string`, `enum`) |
 | `required` | 否 | 布尔值 | 参数是否必需 (缺省值为`true`) |
 | `friendly_value` | `enum`类型必需 | 列表 | 参数的可选值**在用户界面显示的友好名称** (仅`enum`类型有效)  |
 | `tooltip` | 否 | 字符串 | 当用户将鼠标或手指悬停在参数在用户界面的输入框上时显示的提示信息 |
@@ -175,8 +175,8 @@ rate_limit 表示对API进行请求的频率限制
 | `placeholder` | 否 | 字符串 | 参数在用户界面的输入框上显示的提示字符或占位符 (仅`string`类型有效) |
 | `text_secret` | 否 | 布尔值 | 是否将参数值显示为密码掩码 (缺省值为`false`, 仅`string`类型有效) |
 | `friendly_name` | 是 | 字符串 | 参数**在用户界面显示的友好名称** |
-| `min_value` | `integer`类型必需 | 整数 | 最小值 (仅`integer`类型有效) |
-| `max_value` | `integer`类型必需 | 整数 | 最大值 (仅`integer`类型有效) |
+| `min_value` | `integer`, `number`类型必需 | 整数 | 最小值 (仅`integer`和`number`类型有效) |
+| `max_value` | `integer`, `number`类型必需 | 整数 | 最大值 (仅`integer`和`number`类型有效) |
 | `split_str` | `list`类型必需 | 字符串 | 列表分割符 (仅`list`类型有效) |
 
 ### **参数特殊规则**
@@ -230,6 +230,22 @@ rate_limit 表示对API进行请求的频率限制
     "friendly_name": "生成数量",
     "min_value": 1,
     "max_value": 10,
+    "split_str": null
+}
+```
+
+#### `number`(浮点数)
+```json
+{
+    "enable": true,
+    "name": "",
+    "type": "number",
+    "required": true,
+    "tooltip": "生成图片的颗粒度，范围为0.01-0.99",
+    "value": 0.45,
+    "friendly_name": "颗粒度",
+    "min_value": 0.01,
+    "max_value": 0.99,
     "split_str": null
 }
 ```
