@@ -319,13 +319,13 @@ rate_limit 表示对API进行请求的频率限制
 
 ## 5. 响应结果处理配置详解
 
-`handlers`数组定义了在面对不同的 HTTP 状态码时要执行的操作：
+`handlers`对象定义了在面对不同的 HTTP 状态码时要执行的操作：
 
 ```json
 "handlers": {
   "200": {
-    "action": "response",
-  },
+  "action": "response"
+},
   "201": {
     "action": "success",
     "extract": {
@@ -355,7 +355,7 @@ rate_limit 表示对API进行请求的频率限制
 
 | 字段 | 必需 | 数据类型 | 描述 |
 |------|------|----------|------|
-| `action` | 是 | 字符串 | 操作类型 (`response`, `success`, `warning`, `error`, `message`, `retry`, `return`) |
+| `action` | 是 | 字符串 | 操作类型 (`response`, `success`, `warning`, `error`, `message`, `browser`, `run`, `retry`, `return`) |
 
 ### 不同操作类型的配置要求
 
@@ -366,7 +366,7 @@ rate_limit 表示对API进行请求的频率限制
 
 ```json
 "200": {
-  "action": "response",
+  "action": "response"
 }
 ```
 
@@ -455,6 +455,46 @@ rate_limit 表示对API进行请求的频率限制
 - 如示例所示，`"message": "资源未找到\n错误信息: {{message}}"` 中，`{{message}}` 会被 `extract` 中提取到的 `error.message` 替换。
 - 如果没有提取到 `error.message` 或 `extract` 字段下没有定义 `message`，则 `{message}` 将会被以原始字符串的形式直接展示而不会被替换。
 
+#### `browser`操作
+
+- 当 `action` 为 `browser` 时，程序将在系统默认的浏览器中打开一个新标签页。
+
+| 字段 | 必需 | 数据类型 | 描述 |
+|------|------|----------|------|
+| `extract` | 否 | 对象 | 从响应中提取数据的配置，[**请注意书写规范**](https://github.com/SRON-org/APICORE/wiki/Complex-Configuration) |
+| `link` | 是 | 字符串 | 自定义打开的链接，并允许在链接中使用在 `extract` 字段中提取到的数据。 |
+
+```json
+"401": {
+  "action": "browser",
+  "extract": {
+      "url": "detail.sign_in_url"
+  },
+  "link": "https://{{url}}"
+}
+```
+
+#### `run`操作
+
+- 当 `action` 为 `run` 时，程序将执行自定义的脚本。
+
+| 字段 | 必需 | 数据类型 | 描述 |
+|------|------|----------|------|
+| `extract` | 否 | 对象 | 从响应中提取数据的配置，[**请注意书写规范**](https://github.com/SRON-org/APICORE/wiki/Complex-Configuration) |
+| `script` | 是 | 字符串 | 自定义的脚本，并允许在脚本中使用在 `extract` 字段中提取到的数据。 |
+| `front` | 否 | 布尔值 | 表示脚本是否在前台运行。（前台运行将打开一个新的终端窗口，缺省值为 `false`） |
+
+```json
+"200": {
+  "action": "run",
+  "extract": {
+      "url": "detail.download_url"
+  },
+  "script": "curl -LO {{url}}",
+  "front": true
+}
+```
+
 #### `retry`操作
 
 - 当 `action` 为 `retry` 时，程序将尝试重新请求API。
@@ -464,7 +504,7 @@ rate_limit 表示对API进行请求的频率限制
 | `count` | 是 | 整数 | 最大重试次数 (超过后将进入 default 情况下定义的 action 操作) |
 | `delay_ms` | 是 | 整数 | 每次重试之间的延迟时间 (毫秒) |
 | `extract` | 否 | 对象 | 从响应中提取数据的配置，[**请注意书写规范**](https://github.com/SRON-org/APICORE/wiki/Complex-Configuration) |
-| `message` | 否 | 字符串 | 自定义的提示消息。如果该字段存在且内容不为空，每一次重试时，将同时在程序中展示一条消息，消息内容为 `message` 字段中的内容。其中，`message` 的第一行文本将显示为消息标题。如果 `message` 中没有包含换行符，则第一行文本将作为消息内容，消息标题为 "成功"。|
+| `message` | 否 | 字符串 | 自定义的提示消息。如果该字段存在且内容不为空，每一次重试时，将同时在程序中展示一条消息，消息内容为 `message` 字段中的内容。其中，`message` 的第一行文本将显示为消息标题。如果 `message` 中没有包含换行符，则第一行文本将作为消息内容，消息标题为 "重试"。|
 
 ```json
 "429": {
@@ -494,7 +534,7 @@ rate_limit 表示对API进行请求的频率限制
 
 #### 进入 `default` 操作的情况
 
-- 如果相应的 HTTP 状态码在 `response` 中没有定义，程序将进入 `default` 操作。
+- 如果相应的 HTTP 状态码在 `handlers` 中没有定义，程序将进入 `default` 操作。
 - 当**同一状态码**的 `action` 字段为 `retry` 时，程序将根据 `count` 字段中的值进行重试。超过 `count` 次后，程序将进入 `default` 操作。
 (例如: `429` 状态码的 `action` 字段为 `retry`，`count` 字段为 `3`，则程序将重试 `3` 次后，如果状态码依旧为 `429`，则程序将进入 `default` 操作。如果没有定义 `default` 操作，则将根据程序的默认行为进行报错。)
 
@@ -675,8 +715,6 @@ rate_limit 表示对API进行请求的频率限制
       "min_value": 10,
       "max_value": 50,
       "tooltip": "步数越高画面越精细，但耗时更长",
-      "min_value": null,
-      "max_value": null,
       "split_str": null
     }
   ],
@@ -789,7 +827,7 @@ def validate_apicore_v2(file_path):
 
         # 5. Handlers 检查
         handlers = config.get('handlers', {})
-        valid_actions = ['response', 'success', 'warning', 'error', 'message', 'retry', 'return']
+        valid_actions = ['response', 'success', 'warning', 'error', 'message', 'retry', 'return', 'browser', 'run']
         
         for code, rule in handlers.items():
             # code 应该是数字字符串 或 "default"
