@@ -19,11 +19,15 @@ APICORE v2 规范旨在通过单个 JSON 文件定义**从简单到复杂**的 A
 
 7. [完整示例](#7-完整示例)
 
-
+**全文中，标有 `*` 的章节标题为 v2 新增的显著特性部分，你需要格外注意此部分与 v1 的区别。**
 
 ## 1. 配置文件结构概述
 
-与 v1 一样，APICORE v2 的配置文件为JSON格式，文件扩展名为 `.api.json` ，包含以下主要部分：
+与 v1 一样，APICORE v2 的配置文件**通常**为JSON格式，文件扩展名为 `.api.json` 。
+
+而在 v2 中，我们添加了对YAML和TOML格式的支持，其文件扩展名为 `.api.yaml` 或 `.api.toml` 。
+
+若要查看不同格式的示例，你可以跳转到 [完整示例](#7-完整示例) ，本文中提供的示例多数为JSON格式。其包含以下主要部分：
 
 ```json
 {
@@ -57,26 +61,26 @@ APICORE v2 规范旨在通过单个 JSON 文件定义**从简单到复杂**的 A
 
 ### `friendly_name` - API接口名称
 - 用于用户界面显示
-- 示例：`"API_EXAMPLE"`
+- 示例：`"friendly_name": "API_EXAMPLE"`
 
 ### `intro` - API接口简介
 - 用于用户界面显示
-- 示例：`"示例 API 配置文件"`
+- 示例：`"intro": "示例 API 配置文件"`
 
 ### `icon` - API接口图标URL
 - 用于用户界面显示
-- 示例：`"https://github.com/user-attachments/assets/83078bfd-fb6a-4ffd-90b2-27bf7f611bf9"`
+- 示例：`"icon": "https://github.com/user-attachments/assets/83078bfd-fb6a-4ffd-90b2-27bf7f611bf9"`
 
 ### `link` - API接口地址
 - 必须包含完整URL，包括协议 (`http://`或`https://`)
-- 示例：`"https://api.example.com/generate"`
+- 示例：`"link": "https://api.example.com/generate"`
 
 ### `func` - HTTP请求方法
 - 必须使用标准HTTP方法，全部大写
-- 示例：`"POST"`
+- 示例：`"func": "POST"`
 
 ### `APICORE_version` - 版本标识
-- 当前为`"2.0"`
+- 当前为 `"APICORE_version": "2.0"`
 - 用于兼容性检查和未来版本升级
 
 ## 3. 请求配置详解
@@ -167,17 +171,17 @@ rate_limit 表示对API进行请求的频率限制
 |------|------|----------|------|
 | `enable` | 否 | 布尔值 | 参数是否显示在用户界面上 (缺省值为`true`) |
 | `name` | 当HTTP请求方法不为 GET, HEAD 时 | 字符串 | 参数关键字 |
-| `type` | 是 | 字符串 | 参数类型 (`integer`, `number`, `boolean`, `list`, `string`, `enum`) |
+| `type` | 是 | 字符串 | 标准参数类型* (`integer`, `number`, `boolean`, `list`, `string`, `enum`) |
 | `required` | 否 | 布尔值 | 参数是否必需 (缺省值为`true`) |
-| `friendly_value` | `enum`类型必需 | 列表 | 参数的可选值**在用户界面显示的友好名称** (仅`enum`类型有效)  |
+| `friendly_value` | `enum` 类型必需 | 列表 | 参数的可选值**在用户界面显示的友好名称** (仅`enum`类型有效)  |
 | `tooltip` | 否 | 字符串 | 当用户将鼠标或手指悬停在参数在用户界面的输入框上时显示的提示信息 |
 | `value` | 是 | 类型相关 | 参数的默认值，参数的可选值 (类型为`enum`时) |
 | `placeholder` | 否 | 字符串 | 参数在用户界面的输入框上显示的提示字符或占位符 (仅`string`类型有效) |
 | `text_secret` | 否 | 布尔值 | 是否将参数值显示为密码掩码 (缺省值为`false`, 仅`string`类型有效) |
 | `friendly_name` | 是 | 字符串 | 参数**在用户界面显示的友好名称** |
-| `min_value` | `integer`, `number`类型必需 | 整数 | 最小值 (仅`integer`和`number`类型有效) |
-| `max_value` | `integer`, `number`类型必需 | 整数 | 最大值 (仅`integer`和`number`类型有效) |
-| `split_str` | `list`类型必需 | 字符串 | 列表分割符 (仅`list`类型有效) |
+| `min_value` | `integer`, `number` 类型**建议** | 整数 | 最小值 (仅`integer`和`number`类型有效) |
+| `max_value` | `integer`, `number` 类型**建议** | 整数 | 最大值 (仅`integer`和`number`类型有效) |
+| `split_str` | `list` 类型必需 | 字符串 | 列表分割符 (仅`list`类型有效) |
 
 ### **参数特殊规则**
 1. 当 `enable` 为 **false** 时，参数不会显示在用户界面上供用户修改。在请求时，会直接使用 `value` 内的值
@@ -216,7 +220,79 @@ rate_limit 表示对API进行请求的频率限制
 5. `required` 的作用是判断当此参数的用户输入为空时，是否仍要将空值传递给接口
 6. `split_str` 当HTTP请求方法是 `GET` 或 `HEAD` 时，如何在URL中填充每个值并加以区分。如当参数 `tag` 的 `split_str` 为 `|` 时，填充后的URL：`https://api.example.ai/setu/v2?tag=girl|cute|smile`
 
-### 不同参数类型的配置要求
+### 参数类型的可扩展性*
+
+在 APICORE v2 中，我们允许开发者在规范规定的 6 种标准参数类型之外规定自定义的参数类型，未来的 Python 解析器也将支持读取支持自定义的参数类型，**但这意味着解析器可能将不会校验部分必填字段的有效性，而需要开发者在自己的程序中自行实现**。你可以将 `parameters` 字段的 `type` 填写为自定义的参数类型名称，并自定义其解析规则。
+
+你可以这样自定义你的参数类型：
+
+#### JSON 格式
+```json
+{
+  "enable": true,
+  "name": "custom",
+  "type": "Custom-Type",
+  "required": true,
+  "tooltip": "生成图片的颗粒度，范围为0.01-0.99",
+  "friendly_name": "颗粒度",
+  "value": 0.5,
+  "custom_key": "custom_value",
+  "custom_keys": {
+      "key1": 0,
+      "key2": []
+  }
+}
+```
+
+#### YAML 格式
+```yaml
+enable: true
+name: custom
+type: Custom-Type
+required: true
+tooltip: 生成图片的颗粒度，范围为0.01-0.99
+friendly_name: 颗粒度
+value: 0.5
+custom_key: custom_value
+custom_keys:
+  key1: 0
+  key2: []
+```
+
+#### TOML 格式
+```toml
+enable = true
+name = "custom"
+type = "Custom-Type"
+required = true
+tooltip = "生成图片的颗粒度，范围为0.01-0.99"
+friendly_name = "颗粒度"
+value = 0.5
+custom_key = "custom_value"
+
+[custom_keys]
+key1 = 0
+key2 = []
+```
+
+在解析器中，你可以这样提取你的自定义参数类型的配置：
+
+```python
+from APICORE import APICORE
+cfg: APICORE = APICORE("config.json").init()
+value = cfg.parameters[0].custom_key
+key1 = cfg.parameters[0].custom_keys["key1"]
+
+# 未来有可能支持的新的语法，目前请勿使用
+value = cfg.parameters.custom.custom_key # 通过 cfg.parameters.name 进行访问
+key1 = cfg.parameters.custom.custom_keys["key1"]
+```
+
+对于自定义的参数类型，其他遵顼标准 APICORE v2 规范开发的应用程序可能无法正常识别。最终能否动态构建有效的 UI 界面并完成API的请求，取决于该程序的开发者是否在自己的程序中完整实现了对自定义参数类型的解析。
+
+**对于自定义参数类型的开发者，你需要注意的是，本协议规范中规定的必须包含的字段，包括 `type`, `friendly_name`, `value` 等，在自定义参数类型的配置中也必须包含。**
+
+### 不同标准参数类型的配置要求
 
 #### `integer`(整数)
 ```json
@@ -495,6 +571,10 @@ rate_limit 表示对API进行请求的频率限制
 }
 ```
 
+> [!IMPORTANT]
+> 
+> run 操作会**执行任意系统命令，这带来了潜在的安全风险**。实现 APICORE v2 规范的应用程序必须对执行的脚本来源进行校验，或在执行前明确请求用户授权。我们建议默认禁用 run 操作，或将其置于沙箱环境中运行。
+
 #### `retry`操作
 
 - 当 `action` 为 `retry` 时，程序将尝试重新请求API。
@@ -512,7 +592,7 @@ rate_limit 表示对API进行请求的频率限制
   "count": 3,
   "delay_ms": 1000,
   "extract": {
-      "message": "{{body}}"
+      "message": "$body"
   },
   "message": "请求频率过快，将在请稍后重试\n错误信息: {{message}}"
 }
@@ -541,7 +621,7 @@ rate_limit 表示对API进行请求的频率限制
 #### 使用 `extract` 字段的先决条件
 
 - 确保此状态码下的API返回的内容为 `JSON` 格式或可以被格式化为 `JSON` 格式的字符串。
-- **在某些情况下 (例如：`default` 情况)，你可以将 `extract` 字段设置为 `{{body}}` 或 `{{status}}` 来提取 response body 的纯文本或状态码。**
+- **在某些情况下 (例如：`default` 情况)，你可以将 `extract` 字段设置为 `$body` 或 `$status` 来提取 response body 的纯文本或状态码。**
 - 如果根据 `extract` 字段提取到的数据为空或 `extract` 字段下没有定义相关字段，则 `message` 字段中的内容将被直接展示而不会被替换。如果提取到的内容类型不是字符串，则会尝试将其转换为字符串后再进行替换。如果转换失败，则也会直接展示原始字符串。
 
 ## 6. 响应配置详解
@@ -628,6 +708,7 @@ rate_limit 表示对API进行请求的频率限制
 
 ## 7. 完整示例
 
+#### JSON 格式
 ```json
 {
   "friendly_name": "SuperAI 绘图 (V2)",
@@ -747,8 +828,8 @@ rate_limit 表示对API进行请求的频率限制
     "default": {
       "action": "error",
       "extract": {
-        "raw": "{{body}}",
-        "status_code": "{{status}}"
+        "raw": "$body",
+        "status_code": "$status"
       },
       "message": "未知错误 ({{status_code}})\n服务器响应: {{raw}}"
     }
@@ -771,6 +852,260 @@ rate_limit 表示对API进行请求的频率限制
     ]
   }
 }
+```
+
+#### YAML 格式
+```yaml
+friendly_name: SuperAI 绘图 (V2)
+intro: 基于 APICORE v2 的高级示例
+icon: https://github.com/user-attachments/assets/83078bfd-fb6a-4ffd-90b2-27bf7f611bf9
+link: https://api.example.com/v2/generate
+func: POST
+APICORE_version: '2.0'
+
+# API 请求配置
+configs:
+  request:
+    headers:
+      Content-Type: application/json
+      Authorization: Bearer {{parameters.api_key}}
+      X-User-ID: '{{parameters.user_id}}'
+    timeout_ms: 15000
+  retry:
+    count: 3
+    delay_ms: 2000
+  rate_limit:
+    frequency: 100
+    per: min
+
+# 输入参数定义
+parameters:
+  - name: api_key
+    type: string
+    required: true
+    friendly_name: API 密钥
+    placeholder: sk-xxxxxx
+    text_secret: true
+    tooltip: 请在 SuperAI 官网控制台获取
+    value: ''
+    min_value: null
+    max_value: null
+    split_str: null
+  
+  - enable: false
+    name: user_id
+    type: string
+    required: false
+    tooltip: ''
+    friendly_name: 用户ID
+    value: guest_001
+    min_value: null
+    max_value: null
+    split_str: null
+
+  - name: prompt
+    type: string
+    required: true
+    friendly_name: 画面描述
+    value: a cute cat
+    placeholder: 例如：赛博朋克风格的街道...
+    text_secret: false
+    tooltip: 建议使用英文描述以获得更好效果
+    min_value: null
+    max_value: null
+    split_str: null
+
+  - name: style
+    type: enum
+    required: true
+    friendly_name: 画风选择
+    friendly_value:
+      - 写实
+      - 动漫
+      - 油画
+    value:
+      - realistic
+      - anime
+      - oil_painting
+    min_value: null
+    max_value: null
+    split_str: null
+
+  - name: steps
+    type: integer
+    required: true
+    friendly_name: 迭代步数
+    value: 20
+    min_value: 10
+    max_value: 50
+    tooltip: 步数越高画面越精细，但耗时更长
+    split_str: null
+
+# 响应状态码处理逻辑
+handlers:
+  '200':
+    action: response
+  '400':
+    action: error
+    extract:
+      msg: error.details
+    message: 参数错误：{{msg}}
+  '401':
+    action: error
+    message: 鉴权失败：请检查您的 API 密钥是否正确。
+  '429':
+    action: retry
+    count: 5
+    delay_ms: 3000
+    message: 服务繁忙，正在排队重试中...
+  '500':
+    action: warning
+    message: 服务器暂时故障，请稍后再试。
+  default:
+    action: error
+    extract:
+      raw: '$body'
+      status_code: '$status'
+    message: |-
+      未知错误 ({{status_code}})
+      服务器响应: {{raw}}
+
+# 结果字段映射
+response:
+  image:
+    content_type: URL
+    path: data.outputs[0].url
+    is_list: false
+  others:
+    - friendly_name: 生成详情
+      data:
+        - friendly_name: 消耗积分
+          path: data.usage.cost
+        - friendly_name: 耗时(秒)
+          path: data.meta.latency
+```
+
+#### TOML 格式
+
+```toml
+friendly_name = "SuperAI 绘图 (V2)"
+intro = "基于 APICORE v2 的高级示例"
+icon = "https://github.com/user-attachments/assets/83078bfd-fb6a-4ffd-90b2-27bf7f611bf9"
+link = "https://api.example.com/v2/generate"
+func = "POST"
+APICORE_version = "2.0"
+
+# --- 配置部分 ---
+[configs.request]
+timeout_ms = 15000
+
+[configs.request.headers]
+Content-Type = "application/json"
+Authorization = "Bearer {{parameters.api_key}}"
+X-User-ID = "{{parameters.user_id}}"
+
+[configs.retry]
+count = 3
+delay_ms = 2000
+
+[configs.rate_limit]
+frequency = 100
+per = "min"
+
+# --- 参数列表 (Parameters) ---
+
+[[parameters]]
+name = "api_key"
+type = "string"
+required = true
+friendly_name = "API 密钥"
+placeholder = "sk-xxxxxx"
+text_secret = true
+tooltip = "请在 SuperAI 官网控制台获取"
+value = ""
+
+[[parameters]]
+enable = false
+name = "user_id"
+type = "string"
+required = false
+tooltip = ""
+friendly_name = "用户ID"
+value = "guest_001"
+
+[[parameters]]
+name = "prompt"
+type = "string"
+required = true
+friendly_name = "画面描述"
+value = "a cute cat"
+placeholder = "例如：赛博朋克风格的街道..."
+text_secret = false
+tooltip = "建议使用英文描述以获得更好效果"
+
+[[parameters]]
+name = "style"
+type = "enum"
+required = true
+friendly_name = "画风选择"
+friendly_value = ["写实", "动漫", "油画"]
+value = ["realistic", "anime", "oil_painting"]
+
+[[parameters]]
+name = "steps"
+type = "integer"
+required = true
+friendly_name = "迭代步数"
+value = 20
+min_value = 10
+max_value = 50
+tooltip = "步数越高画面越精细，但耗时更长"
+
+# --- 状态处理 (Handlers) ---
+
+[handlers."200"]
+action = "response"
+
+[handlers."400"]
+action = "error"
+message = "参数错误：{{msg}}"
+[handlers."400".extract]
+msg = "error.details"
+
+[handlers."401"]
+action = "error"
+message = "鉴权失败：请检查您的 API 密钥是否正确。"
+
+[handlers."429"]
+action = "retry"
+count = 5
+delay_ms = 3000
+message = "服务繁忙，正在排队重试中..."
+
+[handlers."500"]
+action = "warning"
+message = "服务器暂时故障，请稍后再试。"
+
+[handlers.default]
+action = "error"
+message = "未知错误 ({{status_code}})\n服务器响应: {{raw}}"
+[handlers.default.extract]
+raw = "$body"
+status_code = "$status"
+
+# --- 响应映射 ---
+
+[response.image]
+content_type = "URL"
+path = "data.outputs[0].url"
+is_list = false
+
+[[response.others]]
+friendly_name = "生成详情"
+data = [
+    { friendly_name = "消耗积分", path = "data.usage.cost" },
+    { friendly_name = "耗时(秒)", path = "data.meta.latency" }
+]
 ```
 
 ## 验证工具
